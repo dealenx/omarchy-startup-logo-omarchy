@@ -18,30 +18,14 @@ BarWidget {
   readonly property real markWidth: Math.round(root.markHeight * 1215 / 285)
   readonly property bool hovered: mouseArea.containsMouse
 
-  // The bar sets this on the widget it forwards a press to, and clears it on
-  // release, so the press reads without owning the pointer.
+  // What the bar's own widget button does on a press: the mark gives 10% and
+  // comes back over 160ms, so this widget answers a click exactly like the
+  // stock bar icons do. The bar hands a forwarded press in as heldButtons, and
+  // clears it on release, so a press the widget never saw still reads.
   property int heldButtons: Qt.NoButton
-  readonly property bool pressed: heldButtons !== Qt.NoButton || mouseArea.pressed
-
-  // A click is usually shorter than a press worth seeing. dip stays on until
-  // the press is gone and has been held its full dipDuration; a longer hold
-  // releases at once.
-  readonly property int dipDuration: 155
-  property bool dip: false
-  property double dipStarted: 0
-
-  onPressedChanged: {
-    if (pressed) {
-      dip = true
-      dipStarted = Date.now()
-      dipRelease.stop()
-    } else {
-      var left = root.dipDuration - (Date.now() - root.dipStarted)
-      if (left <= 0) { dip = false; return }
-      dipRelease.interval = left
-      dipRelease.start()
-    }
-  }
+  property int pressFeedbackButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+  readonly property bool pressed:
+    ((heldButtons | mouseArea.pressedButtons) & pressFeedbackButtons) !== 0
 
   Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
 
@@ -61,43 +45,40 @@ BarWidget {
     if (root.bar) root.bar.run("omarchy-shell shell toggle omarchy.menu '{\"menu\":\"root\"}'")
   }
 
-  Shape {
+  Item {
+    anchors.centerIn: parent
     width: root.markWidth
     height: root.markHeight
-    // Centered by hand rather than anchored, so the press can seat the mark
-    // lower the way a real key gives under a finger. 2px, not a fraction of the
-    // bar: at 19px tall the wordmark reads the shift, and more looks like it
-    // came loose.
-    x: Math.round((root.width - width) / 2)
-    y: Math.round((root.height - height) / 2) + (root.dip ? 2 : 0)
+    // The press scale sits on the mark alone, never on the slot, so the hit
+    // area and the bar's layout hold still under the pointer.
+    property real pressScale: root.pressed ? 0.9 : 1
+    scale: pressScale
+    // Hover brightens the mark; the stock icons take the bar's own foreground
+    // and have no such state to match.
     opacity: root.hovered || root.pressed ? 1 : 0.85
 
-    Behavior on y {
-      NumberAnimation {
-        duration: Style.duration(root.dip ? 120 : 210)
-        easing.type: root.dip ? Easing.OutCubic : Easing.InOutSine
-      }
+    Behavior on pressScale {
+      NumberAnimation { duration: Style.duration(160); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut }
     }
     Behavior on opacity {
-      NumberAnimation { duration: Style.duration(220); easing.type: Easing.OutCubic }
+      NumberAnimation { duration: Style.duration(200); easing.type: Easing.OutCubic }
     }
 
-    ShapePath {
-      fillColor: root.bar ? root.bar.barForeground : Commons.Color.foreground
-      strokeColor: "transparent"
-      fillRule: ShapePath.OddEvenFill
-      scale: Qt.size(root.markWidth / 1215, root.markHeight / 285)
-      PathSvg { path: root.wordmarkPath }
+    Shape {
+      anchors.fill: parent
+
+      ShapePath {
+        fillColor: root.bar ? root.bar.barForeground : Commons.Color.foreground
+        strokeColor: "transparent"
+        fillRule: ShapePath.OddEvenFill
+        scale: Qt.size(root.markWidth / 1215, root.markHeight / 285)
+        PathSvg { path: root.wordmarkPath }
+      }
     }
   }
 
-  Timer {
-    id: dipRelease
-    onTriggered: if (!root.pressed) root.dip = false
-  }
-
-  // The slot area takes the left button; a right press falls through to this
-  // area, which opens a terminal.
+  // The slot area takes the left button; other buttons fall through to this
+  // area. A right press opens a terminal.
   MouseArea {
     id: mouseArea
     anchors.fill: parent
