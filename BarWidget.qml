@@ -23,10 +23,10 @@ BarWidget {
   property int heldButtons: Qt.NoButton
   readonly property bool pressed: heldButtons !== Qt.NoButton || mouseArea.pressed
 
-  // A click is usually shorter than the dip, so the mark would spring back
-  // mid-shrink and read as a flick. dip stays on until the press is gone and
-  // the dip has had its full 180ms; a longer hold springs back at once.
-  readonly property int dipDuration: 180
+  // A click is usually shorter than a press worth seeing. dip stays on until
+  // the press is gone and has been held its full dipDuration; a longer hold
+  // releases at once.
+  readonly property int dipDuration: 155
   property bool dip: false
   property double dipStarted: 0
 
@@ -62,27 +62,24 @@ BarWidget {
   }
 
   Shape {
-    anchors.centerIn: parent
     width: root.markWidth
     height: root.markHeight
-    // A press gives 4% of its size; the release springs a little past full and
-    // settles, so the mark answers the click instead of just snapping back.
-    scale: root.dip ? 0.96 : 1
-    opacity: root.dip ? 0.6 : (root.hovered ? 1 : 0.85)
+    // Centered by hand rather than anchored, so the press can seat the mark
+    // lower the way a real key gives under a finger. 3px, not a fraction of the
+    // bar: at 19px tall the wordmark reads the shift, and more looks like it
+    // came loose.
+    x: Math.round((root.width - width) / 2)
+    y: Math.round((root.height - height) / 2) + (root.dip ? 3 : 0)
+    opacity: root.hovered || root.pressed ? 1 : 0.85
 
-    Behavior on opacity {
+    Behavior on y {
       NumberAnimation {
-        duration: Style.duration(root.dip ? root.dipDuration : 260)
-        easing.type: root.dip ? Easing.InOutSine : Easing.OutCubic
+        duration: Style.duration(root.dip ? 120 : 210)
+        easing.type: root.dip ? Easing.OutCubic : Easing.InOutSine
       }
     }
-    Behavior on scale {
-      // OutBack only on the way back: the dip itself stays a plain give.
-      NumberAnimation {
-        duration: Style.duration(root.dip ? root.dipDuration : 320)
-        easing.type: root.dip ? Easing.InOutSine : Easing.OutBack
-        easing.overshoot: 1.6
-      }
+    Behavior on opacity {
+      NumberAnimation { duration: Style.duration(220); easing.type: Easing.OutCubic }
     }
 
     ShapePath {
