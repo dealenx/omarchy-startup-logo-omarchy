@@ -23,6 +23,26 @@ BarWidget {
   property int heldButtons: Qt.NoButton
   readonly property bool pressed: heldButtons !== Qt.NoButton || mouseArea.pressed
 
+  // A click is usually shorter than the dip, so the mark would spring back
+  // mid-shrink and read as a flick. dip stays on until the press is gone and
+  // the dip has had its full 180ms; a longer hold springs back at once.
+  readonly property int dipDuration: 180
+  property bool dip: false
+  property double dipStarted: 0
+
+  onPressedChanged: {
+    if (pressed) {
+      dip = true
+      dipStarted = Date.now()
+      dipRelease.stop()
+    } else {
+      var left = root.dipDuration - (Date.now() - root.dipStarted)
+      if (left <= 0) { dip = false; return }
+      dipRelease.interval = left
+      dipRelease.start()
+    }
+  }
+
   Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
 
   visible: !root.vertical
@@ -47,17 +67,20 @@ BarWidget {
     height: root.markHeight
     // A press gives 4% of its size; the release springs a little past full and
     // settles, so the mark answers the click instead of just snapping back.
-    scale: root.pressed ? 0.96 : 1
-    opacity: root.pressed ? 0.6 : (root.hovered ? 1 : 0.85)
+    scale: root.dip ? 0.96 : 1
+    opacity: root.dip ? 0.6 : (root.hovered ? 1 : 0.85)
 
     Behavior on opacity {
-      NumberAnimation { duration: Style.duration(root.pressed ? 90 : 200); easing.type: Easing.OutCubic }
+      NumberAnimation {
+        duration: Style.duration(root.dip ? root.dipDuration : 260)
+        easing.type: root.dip ? Easing.InOutSine : Easing.OutCubic
+      }
     }
     Behavior on scale {
-      // OutBack only on the way back: the press itself stays a plain dip.
+      // OutBack only on the way back: the dip itself stays a plain give.
       NumberAnimation {
-        duration: Style.duration(root.pressed ? 90 : 260)
-        easing.type: root.pressed ? Easing.OutCubic : Easing.OutBack
+        duration: Style.duration(root.dip ? root.dipDuration : 320)
+        easing.type: root.dip ? Easing.InOutSine : Easing.OutBack
         easing.overshoot: 1.6
       }
     }
@@ -69,6 +92,11 @@ BarWidget {
       scale: Qt.size(root.markWidth / 1215, root.markHeight / 285)
       PathSvg { path: root.wordmarkPath }
     }
+  }
+
+  Timer {
+    id: dipRelease
+    onTriggered: if (!root.pressed) root.dip = false
   }
 
   // The slot area takes the left button; a right press falls through to this
