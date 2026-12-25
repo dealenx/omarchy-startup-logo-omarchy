@@ -45,15 +45,21 @@ BarWidget {
     anchors.centerIn: parent
     width: root.markWidth
     height: root.markHeight
-    // A press gives 4% of its size, then settles back.
+    // A press gives 4% of its size; the release springs a little past full and
+    // settles, so the mark answers the click instead of just snapping back.
     scale: root.pressed ? 0.96 : 1
-    opacity: root.pressed ? 0.55 : (root.hovered ? 1 : 0.85)
+    opacity: root.pressed ? 0.6 : (root.hovered ? 1 : 0.85)
 
     Behavior on opacity {
-      NumberAnimation { duration: Style.duration(root.pressed ? 120 : 220); easing.type: Easing.OutCubic }
+      NumberAnimation { duration: Style.duration(root.pressed ? 90 : 200); easing.type: Easing.OutCubic }
     }
     Behavior on scale {
-      NumberAnimation { duration: Style.duration(root.pressed ? 120 : 220); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut }
+      // OutBack only on the way back: the press itself stays a plain dip.
+      NumberAnimation {
+        duration: Style.duration(root.pressed ? 90 : 260)
+        easing.type: root.pressed ? Easing.OutCubic : Easing.OutBack
+        easing.overshoot: 1.6
+      }
     }
 
     ShapePath {
