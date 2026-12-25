@@ -61,8 +61,11 @@ BarWidget {
     else openMenu()
   }
 
+  // summon, not toggle: the menu tracks its own open state, and a toggle after
+  // the menu closed itself (escape, a picked entry) only hides it again, so a
+  // click would silently do nothing. Summon always shows it.
   function openMenu() {
-    if (root.bar) root.bar.run("omarchy-shell shell toggle omarchy.menu '{\"menu\":\"root\"}'")
+    if (root.bar) root.bar.run("omarchy-shell shell summon omarchy.menu '{\"menu\":\"root\"}'")
   }
 
   Item {
