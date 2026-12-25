@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "dealenx.logo",
+  "name": "Omarchy Startup Logo",
+  "version": "1.0.0",
+  "author": "dealenx",
+  "license": "MIT",
+  "description": "The Omarchy wordmark from the boot splash in the bar. Left click opens the Omarchy menu (the same one as Super+Space), right click opens a terminal.",
+  "kinds": ["bar-widget"],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Omarchy startup logo",
+    "description": "The Omarchy wordmark in the bar; left click opens the Omarchy menu, right click opens a terminal.",
+    "category": "Compositor",
+    "allowMultiple": false
+  }
+}
