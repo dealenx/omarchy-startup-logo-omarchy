@@ -49,16 +49,18 @@ BarWidget {
     anchors.centerIn: parent
     width: root.markWidth
     height: root.markHeight
-    // The press scale sits on the mark alone, never on the slot, so the hit
-    // area and the bar's layout hold still under the pointer.
-    property real pressScale: root.pressed ? 0.9 : 1
+    // The bar's own icons give 10% on a press; the wordmark is wide, so that
+    // much reads as a wobble. 4% is the same gesture, slight. The scale sits on
+    // the mark alone, never on the slot, so the hit area and the bar's layout
+    // hold still under the pointer.
+    property real pressScale: root.pressed ? 0.96 : 1
     scale: pressScale
     // Hover brightens the mark; the stock icons take the bar's own foreground
     // and have no such state to match.
     opacity: root.hovered || root.pressed ? 1 : 0.85
 
     Behavior on pressScale {
-      NumberAnimation { duration: Style.duration(160); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut }
+      NumberAnimation { duration: Style.duration(200); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut }
     }
     Behavior on opacity {
       NumberAnimation { duration: Style.duration(200); easing.type: Easing.OutCubic }
