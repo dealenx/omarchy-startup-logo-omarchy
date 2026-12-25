@@ -24,8 +24,28 @@ BarWidget {
   // clears it on release, so a press the widget never saw still reads.
   property int heldButtons: Qt.NoButton
   property int pressFeedbackButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-  readonly property bool pressed:
+  readonly property bool held:
     ((heldButtons | mouseArea.pressedButtons) & pressFeedbackButtons) !== 0
+
+  // A click is shorter than any easing worth watching, so releasing on the
+  // pointer's schedule would cut the give in half and read as a jerk. `give`
+  // stays on until the pointer is up and the way in has had its 200ms; after
+  // that, a long hold leaves at once.
+  readonly property int giveDuration: 200
+  property bool give: false
+  property double giveStarted: 0
+  onHeldChanged: {
+    if (held) {
+      give = true
+      giveStarted = Date.now()
+      giveRelease.stop()
+    } else if (give) {
+      var left = root.giveDuration - (Date.now() - root.giveStarted)
+      if (left <= 0) { give = false; return }
+      giveRelease.interval = left
+      giveRelease.start()
+    }
+  }
 
   Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
 
@@ -50,20 +70,29 @@ BarWidget {
     width: root.markWidth
     height: root.markHeight
     // The bar's own icons give 10% on a press; the wordmark is wide, so that
-    // much reads as a wobble. 4% is the same gesture, slight. The scale sits on
+    // much reads as a wobble. 6% is the same gesture, slight. The scale sits on
     // the mark alone, never on the slot, so the hit area and the bar's layout
     // hold still under the pointer.
-    property real pressScale: root.pressed ? 0.96 : 1
+    property real pressScale: root.give ? 0.94 : 1
     scale: pressScale
     // Hover brightens the mark; the stock icons take the bar's own foreground
     // and have no such state to match.
-    opacity: root.hovered || root.pressed ? 1 : 0.85
+    opacity: root.hovered || root.held ? 1 : 0.85
 
+    // InOutSine has no corner at either end, so the give starts and settles
+    // without the snap a plain ease-out has. The way back is longer than the
+    // way in, as motion in the shell is.
     Behavior on pressScale {
-      NumberAnimation { duration: Style.duration(200); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut }
+      NumberAnimation {
+        duration: Style.duration(root.give ? root.giveDuration : 300)
+        easing.type: Easing.InOutSine
+      }
     }
     Behavior on opacity {
-      NumberAnimation { duration: Style.duration(200); easing.type: Easing.OutCubic }
+      NumberAnimation {
+        duration: Style.duration(root.give ? root.giveDuration : 300)
+        easing.type: Easing.InOutSine
+      }
     }
 
     Shape {
@@ -77,6 +106,11 @@ BarWidget {
         PathSvg { path: root.wordmarkPath }
       }
     }
+  }
+
+  Timer {
+    id: giveRelease
+    onTriggered: if (!root.held) root.give = false
   }
 
   // The slot area takes the left button; other buttons fall through to this
