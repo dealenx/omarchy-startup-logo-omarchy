@@ -65,11 +65,11 @@ BarWidget {
     width: root.markWidth
     height: root.markHeight
     // Centered by hand rather than anchored, so the press can seat the mark
-    // lower the way a real key gives under a finger. 3px, not a fraction of the
+    // lower the way a real key gives under a finger. 2px, not a fraction of the
     // bar: at 19px tall the wordmark reads the shift, and more looks like it
     // came loose.
     x: Math.round((root.width - width) / 2)
-    y: Math.round((root.height - height) / 2) + (root.dip ? 3 : 0)
+    y: Math.round((root.height - height) / 2) + (root.dip ? 2 : 0)
     opacity: root.hovered || root.pressed ? 1 : 0.85
 
     Behavior on y {
